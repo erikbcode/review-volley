@@ -1,0 +1,18 @@
+{
+  "number": 2816,
+  "state": "open",
+  "draft": false,
+  "title": "docs(antigravity): update Antigravity CLI tool and model tier mapping",
+  "body": "## Summary\n\nUpdates `skills/using-superpowers/references/antigravity-tools.md` (and its validation test `tests/antigravity/test-antigravity-tools.sh`) to match current Antigravity CLI (`agy` 1.6.x) tool names and subagent model selection:\n\n- **Task tracking:** Document the native `update_steps` checklist tool instead of claiming Antigravity has no todo tool and falling back to legacy `write_to_fil",
+  "head": {
+    "sha": "b299d69c54c02316518f2f4aca8d3da985b57eb5",
+    "ref": "docs/update-antigravity-tools-mapping"
+  },
+  "base": {
+    "sha": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "ref": "main"
+  },
+  "user": {
+    "login": "contributor"
+  }
+}

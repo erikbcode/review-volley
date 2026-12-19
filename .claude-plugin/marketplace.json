@@ -1,0 +1,12 @@
+{
+  "name": "review-volley",
+  "description": "Pull request review skills from review-volley.",
+  "owner": { "name": "erikbcode" },
+  "plugins": [
+    {
+      "name": "review-volley",
+      "source": "./",
+      "description": "Skills for reviewing a pull request and tracing what a change can break."
+    }
+  ]
+}

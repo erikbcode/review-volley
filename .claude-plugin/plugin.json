@@ -1,0 +1,9 @@
+{
+  "name": "review-volley",
+  "version": "0.1.0",
+  "description": "Skills for reviewing a pull request and tracing what a change can break.",
+  "author": { "name": "erikbcode" },
+  "repository": "https://github.com/erikbcode/review-volley",
+  "license": "MIT",
+  "keywords": ["code-review", "pull-request"]
+}
