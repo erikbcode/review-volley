@@ -13,7 +13,10 @@
   },
   "base": {
     "sha": "522986dabe61efd8bee711a6ffe30df679cf6195",
-    "ref": "main"
+    "ref": "main",
+    "repo": {
+      "default_branch": "main"
+    }
   },
   "user": {
     "login": "contributor",

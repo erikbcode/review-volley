@@ -15,7 +15,7 @@ const HELP = `review-volley: automatic review and fixes on your pull requests, o
       --model <name>       model for runs (default: your claude default)
       --max-per-hour <n>   runs (reviews and answers) per hour at most (default 10)
       --interval <seconds> time between polls (default 60)
-  review-volley watch               poll and review until stopped
+  review-volley watch               review, answer comments and push fixes until stopped
       --once               one poll, then exit
       --interval <seconds>
   review-volley log                 past runs with wall time and token use

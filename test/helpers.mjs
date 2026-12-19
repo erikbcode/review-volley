@@ -44,7 +44,11 @@ const me = { login: 'author', type: 'User' }
 const permission = /collaborators\\/([^/]+)\\/permission$/.exec(path)
 if (path === 'user') out(me)
 else if (path === 'repos/owner/repo') out({ full_name: 'owner/repo', clone_url: world.remote, default_branch: 'main' })
-else if (permission) out(world.permissions[decodeURIComponent(permission[1])])
+else if (permission) {
+  world.lookups.push(decodeURIComponent(permission[1]))
+  save()
+  out(world.permissions[decodeURIComponent(permission[1])])
+}
 else if (/issues\\/\\d+\\/comments$/.test(path) && method === 'GET') out(world.comments.filter((c) => c.number === number))
 else if (/pulls\\/\\d+\\/comments$/.test(path)) out(world.lineComments.filter((c) => c.number === number))
 else if (/issues\\/\\d+\\/comments$/.test(path)) {
@@ -157,7 +161,7 @@ export function makeWorld(t) {
   const github = join(root, 'github.json')
   const permission = fixture('permission.json')
   writeFileSync(github, JSON.stringify({
-    remote, pulls: [], reviews: [], lineComments: [], comments: [], rejectInline: false, nextId: 100,
+    remote, pulls: [], reviews: [], lineComments: [], comments: [], rejectInline: false, nextId: 100, lookups: [],
     permissions: { maintainer: permission.writer, stranger: permission.outsider }
   }))
   const result = join(root, 'result.json')
@@ -203,13 +207,13 @@ export function makeWorld(t) {
       }))
     },
     // Opens a pull request carrying the planted defect.
-    open(number, { draft = false, symlink = false, login = 'author', fork = false } = {}) {
+    open(number, { draft = false, symlink = false, login = 'author', fork = false, fromDefault = false } = {}) {
       git('checkout', '-q', '-B', `change-${number}`, 'main')
       if (symlink) symlinkSync('/etc/hostname', join(work, 'outside'))
       const sha = commit(DEFECT, 'simplify average')
       publish(number, sha)
       const pull = fixture('pull.json')
-      const head = { ...pull.head, sha, ref: `change-${number}`, repo: { full_name: fork ? 'stranger/repo' : REPO } }
+      const head = { ...pull.head, sha, ref: fromDefault ? 'main' : `change-${number}`, repo: { full_name: fork ? 'stranger/repo' : REPO } }
       edit((world) => world.pulls.push({ ...pull, number, draft, head, user: { ...pull.user, login }, base: { ...pull.base, ref: 'main' } }))
       return sha
     },

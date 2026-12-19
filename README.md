@@ -57,7 +57,7 @@ Every reply says an AI agent wrote it, because it appears under your GitHub acco
 
 **Fix-round limit.** After 3 fix commits on one pull request the watcher comments that it has stopped, and leaves the rest to you. Change the number with `setup --max-fix-rounds <n>`.
 
-**Who is obeyed.** You, people who can write to the repository, and bot reviews (after checking their claims) can lead to a fix. Everyone else's words are treated as data: they are read by a separate run that cannot edit, which can only reply. The run that can edit never sees them.
+**Who is obeyed.** You, people who can write to the repository, and bot reviews (after checking their claims) can lead to a fix. Everyone else's words are treated as data: they are read by a separate run that cannot edit, which can only reply. The run that can edit never reads their comments. It reads the kit's answer to one only when you or someone with write access replies in that same line thread. A bot's words that follow theirs in the same thread (the whole conversation tab counts as one) are treated as theirs.
 
 **What is not pushed.** The watcher does not push a change under `.github/`, and does not push when the branch gained or lost commits during the run. It uses a plain push, never a forced one.
 
