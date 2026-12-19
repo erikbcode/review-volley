@@ -1,0 +1,54 @@
+{
+  "review": {
+    "id": 6420644832,
+    "state": "COMMENTED",
+    "commit_id": "f6baf044240cd448c0762de5c75554415d93726c",
+    "submitted_at": "2026-12-19T01:25:02Z",
+    "body": "### review-volley: findings (2 error, 1 warning)\n\nThe PR says it tidies `average` with no change in behavior. It actually changes the divisor from `values.length` to `values.length - 1` and removes the guard for an empty array. Every result is now wrong: the average of [2, 4] comes out as 6 instead of 3. An empty array returns -0 instead of 0, and a single-element array returns Infinity or NaN.\n\n**Risk: medium.** It changes a shared math helper that `cart.js` uses for `averagePrice`, so every price average is wrong. Reverting it is easy.\n\n<sub>Automated review of f6baf04. It never approves or blocks a merge.</sub>\n\n<!-- review-volley head=f6baf044240cd448c0762de5c75554415d93726c -->",
+    "user": {
+      "login": "author",
+      "type": "User"
+    }
+  },
+  "lineComments": [
+    {
+      "id": 4985421545,
+      "pull_request_review_id": 6420644832,
+      "path": "stats.js",
+      "line": 2,
+      "original_line": 2,
+      "created_at": "2026-12-19T01:25:02Z",
+      "body": "**error** \u00b7 auto-fix\n\naverage divides by values.length - 1, so it no longer computes the mean.\n\nDividing by n-1 inflates every result: average([2,4]) returns 6, not 3. With one element it divides by zero: average([5]) returns Infinity, and average([0]) returns NaN. `averagePrice` in cart.js:4 passes this straight through, so every cart average price is wrong. Fix: divide by `values.length`.",
+      "user": {
+        "login": "author",
+        "type": "User"
+      }
+    },
+    {
+      "id": 4985421551,
+      "pull_request_review_id": 6420644832,
+      "path": "stats.js",
+      "line": 2,
+      "original_line": 2,
+      "created_at": "2026-12-19T01:25:02Z",
+      "body": "**error** \u00b7 auto-fix\n\nRemoving the empty-array guard changes what average([]) returns.\n\nBefore, average([]) returned 0. Now it computes 0 / -1 and returns -0. If the divisor is fixed back to `values.length` without the guard, it would return NaN, so an empty cart would show NaN as its average price. Restore `if (values.length === 0) return 0`.",
+      "user": {
+        "login": "author",
+        "type": "User"
+      }
+    },
+    {
+      "id": 4985421555,
+      "pull_request_review_id": 6420644832,
+      "path": "stats.js",
+      "line": 2,
+      "original_line": 2,
+      "created_at": "2026-12-19T01:25:02Z",
+      "body": "**warning** \u00b7 no-op\n\nThe description says there is no behavior change, but there is.\n\nThe PR calls this a tidy-up, but the diff changes results for every input. No tests cover `average` or `averagePrice`, so nothing caught it. Consider adding tests for an empty list, a single element and several elements.",
+      "user": {
+        "login": "author",
+        "type": "User"
+      }
+    }
+  ]
+}

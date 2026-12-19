@@ -1,7 +1,7 @@
 {
   "name": "review-volley",
-  "version": "0.1.0",
-  "description": "Automatic agentic review on every pull request, run locally on your own coding-agent login.",
+  "version": "0.2.0",
+  "description": "Automatic agentic review on every pull request, with fixes on your own, run locally on your own coding-agent login.",
   "license": "MIT",
   "type": "module",
   "bin": { "review-volley": "cli/review-volley.mjs" },

@@ -6,17 +6,19 @@ import { setup } from '../lib/setup.mjs'
 import { openStore } from '../lib/store.mjs'
 import { watch } from '../lib/watch.mjs'
 
-const HELP = `review-volley: automatic review on every pull request, on your own Claude login
+const HELP = `review-volley: automatic review and fixes on your pull requests, on your own Claude login
 
   review-volley setup [owner/repo]  check the tools and add a repository
       --review-open        also review the pull requests already open
-      --model <name>       model for reviews (default: your claude default)
-      --max-per-hour <n>   reviews started per hour at most (default 10)
+      --no-fix             review only; do not answer comments or push fixes
+      --max-fix-rounds <n> fix commits per pull request before it stops (default 3)
+      --model <name>       model for runs (default: your claude default)
+      --max-per-hour <n>   runs (reviews and answers) per hour at most (default 10)
       --interval <seconds> time between polls (default 60)
   review-volley watch               poll and review until stopped
       --once               one poll, then exit
       --interval <seconds>
-  review-volley log                 past reviews with wall time and token use
+  review-volley log                 past runs with wall time and token use
 `
 
 function whole(value, name, min) {
@@ -36,6 +38,8 @@ async function main(argv) {
       'review-open': { type: 'boolean' },
       model: { type: 'string' },
       'max-per-hour': { type: 'string' },
+      'max-fix-rounds': { type: 'string' },
+      'no-fix': { type: 'boolean' },
       interval: { type: 'string' }
     }
   })
@@ -46,7 +50,8 @@ async function main(argv) {
   if (command === 'setup') {
     return setup({
       store, repo, intervalSeconds, model: values.model, reviewOpen: values['review-open'],
-      maxPerHour: whole(values['max-per-hour'], 'max-per-hour', 1)
+      maxPerHour: whole(values['max-per-hour'], 'max-per-hour', 1),
+      maxFixRounds: whole(values['max-fix-rounds'], 'max-fix-rounds', 1), fix: !values['no-fix']
     })
   }
   if (command === 'watch') {
@@ -57,7 +62,7 @@ async function main(argv) {
     try {
       return process.stdout.write(readFileSync(join(store.dir, 'reviews.jsonl'), 'utf8'))
     } catch (error) {
-      if (error.code === 'ENOENT') return console.log('no reviews yet')
+      if (error.code === 'ENOENT') return console.log('no runs yet')
       throw error
     }
   }

@@ -1,0 +1,9 @@
+{
+  "body": "Thanks @Robotcell. We confirmed that this separates the four warnings under \u201cWhen NOT to Use\u201d and restores the list under \u201cFailures\u201d in Python-Markdown. We\u2019re closing this PR so we can address these cases alongside the other examples in the same file and the related fixes tracked in #2780. No need to resubmit.",
+  "created_at": "2026-12-16T21:53:12Z",
+  "id": 7786981480,
+  "user": {
+    "login": "contributor",
+    "type": "User"
+  }
+}
