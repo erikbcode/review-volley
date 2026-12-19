@@ -1,6 +1,6 @@
 # Sources
 
-The skills in `skills/` are written for this project and adapt ideas from:
+The skills in `skills/` and the Infinitary runbook in `infinitary/` are written for this project and adapt these sources; the runbook copies some wording from Infinitary's:
 
 - [obra/superpowers](https://github.com/obra/superpowers), code review skills; `address-review` adapts `receiving-code-review`. MIT License, Copyright (c) 2025 Jesse Vincent.
 - [Infinitary](https://github.com/infinitary-labs/infinitary-apps), review rules and pull request comments runbook. MIT License, Copyright (c) 2026 Infinitary Labs, Inc.

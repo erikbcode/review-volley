@@ -132,7 +132,7 @@ While it is on:
 
 It is one switch for every project, and each review counts toward your plan. These are instructions the agents follow, not a gate: nothing stops a merge when a review did not run. Turn the watcher off for a repository Infinitary reviews, or its pull requests are reviewed twice.
 
-The runbook lives in `infinitary/` and shares `skills/`. Infinitary refuses a repository that holds code, so publish it to its own branch after changing either:
+The runbook lives in `infinitary/` and shares `skills/`. Infinitary refuses a repository that holds code, so publish it to its own branch after changing either. The script builds from your last commit:
 
 ```sh
 git fetch origin

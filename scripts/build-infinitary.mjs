@@ -2,17 +2,14 @@
 // Commits the Infinitary runbook to the local `infinitary` branch, for `git push origin infinitary`.
 // It needs a branch of its own: Infinitary installs a whole repository and refuses one that holds code.
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const BRANCH = 'infinitary'
-const root = process.cwd()
 const temp = mkdtempSync(join(tmpdir(), 'review-volley-infinitary-'))
-const tree = join(temp, 'tree')
 
-const git = (args, env = {}) =>
-  execFileSync('git', args, { cwd: root, encoding: 'utf8', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+const git = (args, options = {}) => execFileSync('git', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...options }).trim()
 const commitOf = (ref) => {
   try {
     return git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])
@@ -22,19 +19,19 @@ const commitOf = (ref) => {
 }
 
 try {
-  cpSync(join(root, 'infinitary'), tree, { recursive: true })
-  cpSync(join(root, 'skills'), join(tree, 'skills'), { recursive: true })
-  cpSync(join(root, 'THIRD_PARTY_NOTICES.md'), join(tree, 'THIRD_PARTY_NOTICES.md'))
+  // Assembled from HEAD's own objects in a throwaway index, so no uncommitted, untracked or ignored
+  // file can reach the public branch, and the checkout stays as it is.
+  const index = { env: { ...process.env, GIT_INDEX_FILE: join(temp, 'index') } }
+  const add = (path, blob) => git(['update-index', '--add', '--cacheinfo', `100644,${blob},${path}`], index)
+  git(['read-tree', 'HEAD:infinitary'], index)
+  git(['read-tree', '--prefix=skills/', 'HEAD:skills'], index)
+  add('THIRD_PARTY_NOTICES.md', git(['rev-parse', 'HEAD:THIRD_PARTY_NOTICES.md']))
   // Infinitary admits files by extension, so the licence needs one.
-  cpSync(join(root, 'LICENSE'), join(tree, 'LICENSE.md'))
-  const manifest = JSON.parse(readFileSync(join(tree, 'runbook.json'), 'utf8'))
-  manifest.version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
-  writeFileSync(join(tree, 'runbook.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-
-  // A throwaway index, so the checkout and whatever is staged in it stay as they are.
-  const env = { GIT_INDEX_FILE: join(temp, 'index'), GIT_DIR: git(['rev-parse', '--absolute-git-dir']), GIT_WORK_TREE: tree }
-  git(['add', '--all', '--force'], env)
-  const written = git(['write-tree'], env)
+  add('LICENSE.md', git(['rev-parse', 'HEAD:LICENSE']))
+  const manifest = JSON.parse(git(['show', 'HEAD:infinitary/runbook.json']))
+  manifest.version = JSON.parse(git(['show', 'HEAD:package.json'])).version
+  add('runbook.json', git(['hash-object', '-w', '--stdin'], { input: `${JSON.stringify(manifest, null, 2)}\n` }))
+  const written = git(['write-tree'], index)
 
   // Build on the published branch when there is one, so the push fast-forwards.
   const parent = commitOf(`refs/remotes/origin/${BRANCH}`) ?? commitOf(`refs/heads/${BRANCH}`)

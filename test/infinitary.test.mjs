@@ -2,7 +2,7 @@
 // a whole repository and refuses code, links and files without a guidance extension.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { after, test } from 'node:test'
@@ -51,8 +51,18 @@ test('building again without a change adds no commit, and a change adds one on t
   const first = git(repo, 'rev-parse', 'infinitary')
   build()
   assert.equal(git(repo, 'rev-parse', 'infinitary'), first)
-  execFileSync('git', ['mv', 'infinitary/guide.md', 'infinitary/first-mate.md'], { cwd: repo })
+  git(repo, 'mv', 'infinitary/guide.md', 'infinitary/first-mate.md')
+  git(repo, 'commit', '--quiet', '-m', 'rename')
   build()
   assert.equal(git(repo, 'rev-parse', 'infinitary^'), first)
-  assert.equal(git(repo, 'status', '--porcelain'), 'R  infinitary/guide.md -> infinitary/first-mate.md')
+  assert.equal(git(repo, 'status', '--porcelain'), '')
+})
+
+test('builds from the last commit, so nothing uncommitted reaches the branch', () => {
+  build()
+  const before = git(repo, 'rev-parse', 'infinitary')
+  writeFileSync(join(repo, 'infinitary', '.DS_Store'), 'junk')
+  writeFileSync(join(repo, 'skills', 'review-pr', 'SKILL.md'), 'half-written')
+  build()
+  assert.equal(git(repo, 'rev-parse', 'infinitary'), before)
 })
