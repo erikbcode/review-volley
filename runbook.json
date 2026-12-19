@@ -1,0 +1,33 @@
+{
+  "id": "review-volley",
+  "name": "review-volley",
+  "description": "A fresh agent reviews each pull request a crewmate opens, and that crewmate answers the review and later comments until it merges.",
+  "author": "erikbcode",
+  "firstmate": "guide.md",
+  "firstmateWhen": "an ask to watch, or stop reviewing or answering, a pull request.",
+  "crew": [
+    {
+      "file": "review.md",
+      "when": {
+        "delivery": [
+          "direct-pr"
+        ]
+      }
+    },
+    {
+      "file": "comments.md",
+      "when": {
+        "delivery": [
+          "direct-pr",
+          "queue-pr"
+        ]
+      }
+    }
+  ],
+  "skills": "skills",
+  "wakes": [
+    "pull-request-comments"
+  ],
+  "replaces": "pull-comments",
+  "version": "0.2.0"
+}
