@@ -36,13 +36,22 @@ for (const pull of world.pulls) {
 const method = args[2]
 const [path, query] = args[3].split('?')
 const save = () => fs.writeFileSync(file, JSON.stringify(world))
-const out = (value) => process.stdout.write(JSON.stringify(value))
+// A call cut off after GitHub answered: "stop" is the watcher stopped meanwhile, so this call waits
+// until the watcher ends it; "kill" is the call killed from outside, as by its timeout or the system.
+const cut = world.cut?.path === path ? world.cut.how : null
+const out = (value) => process.stdout.write(JSON.stringify(value), () => {
+  if (cut === 'kill') process.kill(process.pid, 'SIGKILL')
+  if (cut === 'stop') {
+    process.kill(process.ppid, 'SIGTERM')
+    setTimeout(() => {}, 10_000)
+  }
+})
 const number = Number(path.split('/')[4])
 const now = () => new Date().toISOString()
 const body = () => JSON.parse(fs.readFileSync(0, 'utf8'))
 const me = { login: 'author', type: 'User' }
 const permission = /collaborators\\/([^/]+)\\/permission$/.exec(path)
-if (path === 'user') out(me)
+if (path === 'user') out({ ...world.user, login: me.login })
 else if (path === 'repos/owner/repo') out({ full_name: 'owner/repo', clone_url: world.remote, default_branch: 'main' })
 else if (permission) {
   world.lookups.push(decodeURIComponent(permission[1]))
@@ -162,7 +171,7 @@ export function makeWorld(t) {
   const permission = fixture('permission.json')
   writeFileSync(github, JSON.stringify({
     remote, pulls: [], reviews: [], lineComments: [], comments: [], rejectInline: false, nextId: 100, lookups: [],
-    permissions: { maintainer: permission.writer, stranger: permission.outsider }
+    permissions: { maintainer: permission.writer, stranger: permission.outsider }, user: fixture('user.json'), cut: null
   }))
   const result = join(root, 'result.json')
   writeFileSync(result, JSON.stringify(fixture('claude-result.json')))
@@ -227,6 +236,13 @@ export function makeWorld(t) {
     async run(...args) {
       const { stdout } = await promisify(execFile)(process.execPath, [cli, ...args], { env })
       return stdout
+    },
+    // Runs the command to its end, failed or not.
+    exec(...args) {
+      return new Promise((resolve) => {
+        execFile(process.execPath, [cli, ...args], { env }, (error, stdout, stderr) =>
+          resolve({ code: error ? error.code : 0, stdout, stderr }))
+      })
     }
   }
 }

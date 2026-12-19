@@ -149,3 +149,29 @@ test('records wall time and token use for each review', async (t) => {
   assert.equal(entry.usage.cacheReadTokens, usage.cache_read_input_tokens)
   assert.ok(Number.isInteger(entry.wallSeconds))
 })
+
+// Intent: stopping the watcher with Ctrl-C or SIGTERM ends quietly, with no "poll failed" line and
+// no raw API output in the log.
+test('stopping the watcher during a GitHub call ends quietly', async (t) => {
+  for (const path of ['user', 'repos/owner/repo/pulls', 'repos/owner/repo/pulls/7']) {
+    const world = await setUp(t)
+    world.open(7)
+    world.edit((github) => (github.cut = { path, how: 'stop' }))
+    const { code, stdout, stderr } = await world.exec('watch')
+    const lines = stdout.trim().split('\n').map((line) => line.replace(/^\S+ /, ''))
+    assert.deepEqual(lines, ['watching owner/repo every 60 s; press Ctrl-C to stop', 'stopping'], path)
+    assert.equal(stderr, '', path)
+    assert.equal(code, 0, path)
+  }
+})
+
+// Intent: a GitHub call that fails or is cut off logs no response body, so account details never
+// reach the watcher's log.
+test('a GitHub call cut off after it answered logs none of the answer', async (t) => {
+  const world = await setUp(t)
+  world.edit((github) => (github.cut = { path: 'user', how: 'kill' }))
+  const { code, stdout, stderr } = await world.exec('watch', '--once')
+  assert.equal(stderr, 'review-volley: gh api was stopped by SIGKILL\n')
+  assert.equal(stdout, '')
+  assert.equal(code, 1)
+})
