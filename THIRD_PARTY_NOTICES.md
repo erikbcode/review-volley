@@ -1,9 +1,9 @@
 # Sources
 
-The review skills in `skills/` are written for this project and adapt ideas from:
+The skills in `skills/` are written for this project and adapt ideas from:
 
-- [obra/superpowers](https://github.com/obra/superpowers), code review skills. MIT License, Copyright (c) 2025 Jesse Vincent.
-- [Infinitary](https://github.com/infinitary-labs/infinitary-apps), review rules. MIT License, Copyright (c) 2026 Infinitary Labs, Inc.
+- [obra/superpowers](https://github.com/obra/superpowers), code review skills; `address-review` adapts `receiving-code-review`. MIT License, Copyright (c) 2025 Jesse Vincent.
+- [Infinitary](https://github.com/infinitary-labs/infinitary-apps), review rules and pull request comments runbook. MIT License, Copyright (c) 2026 Infinitary Labs, Inc.
 - [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official), the `code-review` plugin. Apache License 2.0, by Anthropic. No text is copied verbatim; the approach of validating each finding and excluding nitpicks and pre-existing issues is adapted, with changes.
 
 ## MIT License (for the MIT sources above)

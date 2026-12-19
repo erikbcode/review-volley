@@ -1,7 +1,7 @@
 {
   "name": "review-volley",
-  "version": "0.1.0",
-  "description": "Skills for reviewing a pull request and tracing what a change can break.",
+  "version": "0.2.0",
+  "description": "Skills for reviewing a pull request, tracing what a change can break and answering a review.",
   "author": { "name": "erikbcode" },
   "repository": "https://github.com/erikbcode/review-volley",
   "license": "MIT",

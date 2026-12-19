@@ -3,4 +3,8 @@
 - `pull.json`: an open pull request as GitHub's REST API returned it (obra/superpowers), trimmed to the fields the watcher reads.
 - `claude-result.json`: the output of a real `claude -p` review, run with the watcher's flags on a two-line change to `stats.js`, trimmed to the fields the watcher reads.
 
-Tests change only the fields that must match their local repository, such as the head commit.
+- `kit-review.json`: a review this kit posted on a real pull request, with its inline comments, as GitHub's REST API returned them.
+- `comment.json`: a pull request conversation comment as GitHub's REST API returned it (obra/superpowers).
+- `permission.json`: GitHub's answers for a login that can write to a repository and one that can only read it.
+
+Tests change only the fields that must match their local repository, such as the head commit, and the words of a comment a test is about.

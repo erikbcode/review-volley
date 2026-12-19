@@ -6,9 +6,11 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { REPO, fixture, makeWorld } from './helpers.mjs'
 
+// Review only: with fixing on, a finding starts an author run whose push is reviewed again
+// (answer.test.mjs).
 const setUp = async (t) => {
   const world = makeWorld(t)
-  await world.run('setup', REPO)
+  await world.run('setup', REPO, '--no-fix')
   return world
 }
 

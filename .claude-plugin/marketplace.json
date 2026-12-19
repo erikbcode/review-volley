@@ -6,7 +6,7 @@
     {
       "name": "review-volley",
       "source": "./",
-      "description": "Skills for reviewing a pull request and tracing what a change can break."
+      "description": "Skills for reviewing a pull request, tracing what a change can break and answering a review."
     }
   ]
 }

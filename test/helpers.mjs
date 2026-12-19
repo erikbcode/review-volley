@@ -24,27 +24,63 @@ const GH = `#!/usr/bin/env node
 const fs = require('node:fs')
 const args = process.argv.slice(2)
 if (args[0] !== 'api') process.exit(0)
+const { execFileSync } = require('node:child_process')
 const file = process.env.FAKE_GITHUB
 const world = JSON.parse(fs.readFileSync(file, 'utf8'))
+// As on GitHub, a push to a branch moves its pull request's head.
+const remote = (...a) => execFileSync('git', ['-C', world.remote, ...a]).toString().trim()
+for (const pull of world.pulls) {
+  pull.head.sha = remote('rev-parse', 'refs/heads/' + pull.head.ref)
+  remote('update-ref', 'refs/pull/' + pull.number + '/head', pull.head.sha)
+}
 const method = args[2]
 const [path, query] = args[3].split('?')
 const save = () => fs.writeFileSync(file, JSON.stringify(world))
 const out = (value) => process.stdout.write(JSON.stringify(value))
 const number = Number(path.split('/')[4])
-if (path === 'user') out({ login: 'reviewer' })
-else if (path === 'repos/owner/repo') out({ full_name: 'owner/repo', clone_url: world.remote })
+const now = () => new Date().toISOString()
+const body = () => JSON.parse(fs.readFileSync(0, 'utf8'))
+const me = { login: 'author', type: 'User' }
+const permission = /collaborators\\/([^/]+)\\/permission$/.exec(path)
+if (path === 'user') out(me)
+else if (path === 'repos/owner/repo') out({ full_name: 'owner/repo', clone_url: world.remote, default_branch: 'main' })
+else if (permission) {
+  world.lookups.push(decodeURIComponent(permission[1]))
+  save()
+  out(world.permissions[decodeURIComponent(permission[1])])
+}
+else if (/issues\\/\\d+\\/comments$/.test(path) && method === 'GET') out(world.comments.filter((c) => c.number === number))
+else if (/pulls\\/\\d+\\/comments$/.test(path)) out(world.lineComments.filter((c) => c.number === number))
+else if (/issues\\/\\d+\\/comments$/.test(path)) {
+  world.comments.push({ number, id: world.nextId++, user: me, created_at: now(), ...body() })
+  save()
+  out({})
+} else if (/pulls\\/\\d+\\/comments\\/\\d+\\/replies$/.test(path)) {
+  const root = Number(path.split('/')[6])
+  world.lineComments.push({ number, id: world.nextId++, user: me, created_at: now(), in_reply_to_id: root, path: 'stats.js', line: 2, ...body() })
+  save()
+  out({})
+}
 else if (path === 'repos/owner/repo/pulls') out(/page=1$/.test(query) ? world.pulls.filter((p) => p.state === 'open') : [])
 else if (path.endsWith('/reviews') && method === 'GET') out(world.reviews.filter((r) => r.number === number))
 else if (path.endsWith('/reviews')) {
-  const body = JSON.parse(fs.readFileSync(0, 'utf8'))
-  if (world.rejectInline && body.comments.length) {
+  const review = body()
+  if (world.rejectInline && review.comments.length) {
     process.stderr.write('gh: Unprocessable Entity (HTTP 422)')
     process.exit(1)
   }
-  world.reviews.push({ number, user: { login: 'reviewer' }, ...body })
+  const id = world.nextId++
+  world.reviews.push({ number, id, user: me, state: 'COMMENTED', submitted_at: now(), ...review })
+  for (const comment of review.comments) {
+    world.lineComments.push({ number, id: world.nextId++, user: me, created_at: now(), pull_request_review_id: id, ...comment })
+  }
   save()
   out({ id: world.reviews.length })
-} else out(world.pulls.find((p) => p.number === number))
+} else if (method === 'GET') out(world.pulls.find((p) => p.number === number))
+else {
+  process.stderr.write('gh: a write the kit must never send: ' + method + ' ' + path)
+  process.exit(1)
+}
 `
 
 const CLAUDE = `#!/usr/bin/env node
@@ -57,6 +93,24 @@ if (args[0] === '--help') {
 }
 if (args[0] === 'auth') process.exit(0)
 const context = args[args.indexOf('--add-dir') + 1]
+const envelope = JSON.parse(fs.readFileSync(process.env.FAKE_CLAUDE_RESULT))
+// An author run: apply the planned edits, then answer each comment the way the plan says.
+if (args[args.indexOf('--json-schema') + 1].includes('"commit"')) {
+  const plan = JSON.parse(fs.readFileSync(process.env.FAKE_AUTHOR, 'utf8'))
+  const comments = JSON.parse(fs.readFileSync(context + '/comments.json', 'utf8'))
+  const tools = args[args.indexOf('--tools') + 1]
+  fs.appendFileSync(process.env.FAKE_AUTHOR_LOG, JSON.stringify({
+    args, tools, comments, stats: fs.readFileSync('stats.js', 'utf8'), prompt: fs.readFileSync(0, 'utf8')
+  }) + '\\n')
+  for (const [name, text] of Object.entries(plan.edits)) {
+    fs.mkdirSync(require('node:path').dirname(name), { recursive: true })
+    fs.writeFileSync(name, text)
+  }
+  if (plan.meanwhile) execFileSync('sh', ['-c', plan.meanwhile])
+  const items = comments.answer.map((c) => ({ id: c.id, action: plan.action, reply: plan.reply }))
+  process.stdout.write(JSON.stringify({ ...envelope, structured_output: { commit: 'fix: restore the mean', items } }))
+  process.exit(0)
+}
 let link = null
 try {
   link = { isLink: fs.lstatSync('outside').isSymbolicLink() }
@@ -105,12 +159,20 @@ export function makeWorld(t) {
     chmodSync(join(bin, name), 0o755)
   }
   const github = join(root, 'github.json')
-  writeFileSync(github, JSON.stringify({ remote, pulls: [], reviews: [], rejectInline: false }))
+  const permission = fixture('permission.json')
+  writeFileSync(github, JSON.stringify({
+    remote, pulls: [], reviews: [], lineComments: [], comments: [], rejectInline: false, nextId: 100, lookups: [],
+    permissions: { maintainer: permission.writer, stranger: permission.outsider }
+  }))
   const result = join(root, 'result.json')
   writeFileSync(result, JSON.stringify(fixture('claude-result.json')))
   const claudeLog = join(root, 'claude.jsonl')
+  const author = join(root, 'author.json')
+  const authorLog = join(root, 'author.jsonl')
   const env = {
-    ...process.env, PATH: `${bin}:${process.env.PATH}`, REVIEW_VOLLEY_HOME: home,
+    ...process.env, FAKE_AUTHOR: author, FAKE_AUTHOR_LOG: authorLog,
+    GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com', PATH: `${bin}:${process.env.PATH}`, REVIEW_VOLLEY_HOME: home,
     FAKE_GITHUB: github, FAKE_CLAUDE_LOG: claudeLog, FAKE_CLAUDE_RESULT: result,
     ANTHROPIC_API_KEY: 'sk-ant-in-the-shell'
   }
@@ -120,25 +182,39 @@ export function makeWorld(t) {
     change(world)
     writeFileSync(github, JSON.stringify(world))
   }
-  const publish = (number, sha) => git('push', '-qf', remote, `${sha}:refs/pull/${number}/head`)
+  const publish = (number, sha) =>
+    git('push', '-qf', remote, `${sha}:refs/pull/${number}/head`, `${sha}:refs/heads/change-${number}`)
+  const lines = (path) => {
+    try {
+      return readFileSync(path, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    } catch {
+      return []
+    }
+  }
+  writeFileSync(author, JSON.stringify({ edits: { 'stats.js': BASE }, action: 'auto-fix', reply: 'Restored the divisor and the empty-array guard.' }))
 
   return {
     home, env, read, edit, result,
-    claudeRuns: () => {
-      try {
-        return readFileSync(claudeLog, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
-      } catch {
-        return []
-      }
+    claudeRuns: () => lines(claudeLog),
+    authorRuns: () => lines(authorLog),
+    // What the next author runs do: edits to make, and the action and reply for every comment.
+    plan: (next) => writeFileSync(author, JSON.stringify({ edits: {}, reply: '', ...next })),
+    remote: (...args) => execFileSync('git', ['-C', remote, ...args], { env: gitEnv }).toString().trim(),
+    // Someone says something on a pull request's conversation.
+    say(login, body, number = 7) {
+      edit((world) => world.comments.push({
+        ...fixture('comment.json'), number, id: world.nextId++, user: { login, type: 'User' }, body, created_at: new Date().toISOString()
+      }))
     },
     // Opens a pull request carrying the planted defect.
-    open(number, { draft = false, symlink = false } = {}) {
+    open(number, { draft = false, symlink = false, login = 'author', fork = false, fromDefault = false } = {}) {
       git('checkout', '-q', '-B', `change-${number}`, 'main')
       if (symlink) symlinkSync('/etc/hostname', join(work, 'outside'))
       const sha = commit(DEFECT, 'simplify average')
       publish(number, sha)
       const pull = fixture('pull.json')
-      edit((world) => world.pulls.push({ ...pull, number, draft, head: { ...pull.head, sha }, base: { ...pull.base, ref: 'main' } }))
+      const head = { ...pull.head, sha, ref: fromDefault ? 'main' : `change-${number}`, repo: { full_name: fork ? 'stranger/repo' : REPO } }
+      edit((world) => world.pulls.push({ ...pull, number, draft, head, user: { ...pull.user, login }, base: { ...pull.base, ref: 'main' } }))
       return sha
     },
     push(number) {

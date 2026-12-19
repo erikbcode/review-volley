@@ -1,0 +1,10 @@
+{
+  "writer": {
+    "permission": "admin",
+    "role_name": "admin"
+  },
+  "outsider": {
+    "permission": "read",
+    "role_name": "read"
+  }
+}
