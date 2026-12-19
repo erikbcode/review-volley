@@ -24,6 +24,7 @@ Whatever your delivery and care rules require before a push still comes first.
 ## Answer it
 
 The app does not wake you about a review you posted yourself, so answer it now, with the `address-review` skill, the way the comment rules say.
+First read the review's line comments and their ids with {{tool:github_read}} at /repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/comments, with the id posting the review returned, and reply to each in its own thread.
 After a push that changes the pull request, review the new head the same way.
 
 Show the merge card only when the current head has its review and no finding waits on an answer.
