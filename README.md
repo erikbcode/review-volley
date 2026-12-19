@@ -6,6 +6,12 @@ A small watcher on your computer checks your repository for new and updated pull
 
 On your own pull requests it then answers the review and anyone's comments: it fixes what is clearly wrong, pushes to the branch, replies in the thread and reviews the new commit. It never approves, merges, force-pushes or resolves a thread.
 
+## See the loop
+
+[![An author run fixes two review findings and replies in each thread](docs/demo-poster.png)](docs/demo.mp4)
+
+[Watch the 20-second demo](docs/demo.mp4): review, fix, re-review, a question for a person, an outsider's request and the fix-round limit. It is a replay of a real run on a private test repository, with the outsider played by a stand-in account.
+
 ## What you need
 
 - [Claude Code](https://code.claude.com/docs/en/setup), signed in with your Claude plan (`claude auth login`)
