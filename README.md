@@ -116,6 +116,30 @@ For another agent that reads Agent Skills, copy the folders in `skills/` to wher
 
 The watcher itself runs only Claude Code in this version.
 
+## Infinitary
+
+In [Infinitary](https://github.com/infinitary-labs/infinitary-apps) the kit is a runbook, and needs no watcher. Ask your first mate to add the runbook at this address, then choose Add it on the card:
+
+```
+https://github.com/erikbcode/review-volley.git#origin/infinitary
+```
+
+While it is on:
+
+- A crewmate that opens a GitHub pull request has a fresh subagent review it by `review-pr`, posts the inline comments and answers them before its merge card. This applies to projects that deliver through their own pull request, not to batched ones.
+- Infinitary wakes that crewmate on each new comment until the merge, and it answers by `address-review`. A choice reaches you as a card.
+- It turns off the built-in Pull request comments runbook, whose job it takes over.
+
+It is one switch for every project, and each review counts toward your plan. These are instructions the agents follow, not a gate: nothing stops a merge when a review did not run. Turn the watcher off for a repository Infinitary reviews, or its pull requests are reviewed twice.
+
+The runbook lives in `infinitary/` and shares `skills/`. Infinitary refuses a repository that holds code, so publish it to its own branch after changing either. The script builds from your last commit:
+
+```sh
+git fetch origin
+node scripts/build-infinitary.mjs
+git push origin infinitary
+```
+
 ## Development
 
 ```sh
