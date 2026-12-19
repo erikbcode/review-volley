@@ -1,0 +1,12 @@
+{
+  "name": "review-volley",
+  "version": "0.1.0",
+  "description": "Automatic agentic review on every pull request, run locally on your own coding-agent login.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "review-volley": "cli/review-volley.mjs" },
+  "files": ["cli", "lib", "skills", ".claude-plugin", "THIRD_PARTY_NOTICES.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "repository": { "type": "git", "url": "git+https://github.com/erikbcode/review-volley.git" }
+}

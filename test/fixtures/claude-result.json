@@ -1,0 +1,39 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 7375,
+  "total_cost_usd": 0.0703636,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 6607,
+    "cache_read_input_tokens": 6058,
+    "output_tokens": 814
+  },
+  "structured_output": {
+    "verdict": "findings",
+    "summary": "Diff review: the change to average() in stats.js introduces an off-by-one divisor (length - 1) and removes the empty-array guard.",
+    "risk": {
+      "level": "high",
+      "why": "average() now returns wrong results for every non-empty input. It returns -0 for [] (0 / -1) and Infinity or NaN for one-element arrays."
+    },
+    "findings": [
+      {
+        "severity": "error",
+        "action": "auto-fix",
+        "file": "stats.js",
+        "line": 2,
+        "title": "Off-by-one divisor in average()",
+        "detail": "Dividing by (values.length - 1) gives the wrong mean (e.g. average([2,4]) = 6 instead of 3). Dividing by length - 1 is the sample-variance correction and does not apply to a mean. Change it back to values.length."
+      },
+      {
+        "severity": "error",
+        "action": "auto-fix",
+        "file": "stats.js",
+        "line": 2,
+        "title": "Removed empty-array guard",
+        "detail": "With the guard gone, [] returns 0 / -1 = -0. One-element arrays divide by zero and return Infinity, or NaN for [0]. Restore `if (values.length === 0) return 0`."
+      }
+    ]
+  }
+}
