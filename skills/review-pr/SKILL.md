@@ -36,6 +36,7 @@ Make one full pass: report everything you find now, not one problem per round. B
 
 - `verdict`: `clear` (nothing to fix), `findings`, or `blocked` (you could not review; say why in the summary).
 - `summary`: two or three sentences on what the change does and whether it does it.
+- `risk`: how much harm merging the change could do, apart from what you found: `level` (`low`, `medium` or `high`) and `why`, one sentence naming what it touches and how hard it is to undo.
 - `findings`, each with:
   - `severity`: `error` (breaks something), `warning` (likely problem or real risk) or `info` (worth knowing).
   - `action`: `auto-fix` (one clearly right fix the author can apply), `ask-user` (needs a person's choice about intent or tradeoff) or `no-op` (nothing to change).

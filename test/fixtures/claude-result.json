@@ -2,33 +2,37 @@
   "type": "result",
   "subtype": "success",
   "is_error": false,
-  "duration_ms": 7980,
-  "total_cost_usd": 0.07010759999999999,
+  "duration_ms": 7375,
+  "total_cost_usd": 0.0703636,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 6527,
-    "cache_read_input_tokens": 5978,
-    "output_tokens": 834
+    "cache_creation_input_tokens": 6607,
+    "cache_read_input_tokens": 6058,
+    "output_tokens": 814
   },
   "structured_output": {
     "verdict": "findings",
-    "summary": "Diff review: the change to average() in stats.js has two bugs. It divides by the wrong count, so averages come out wrong, and it removed the empty-array check.",
+    "summary": "Diff review: the change to average() in stats.js introduces an off-by-one divisor (length - 1) and removes the empty-array guard.",
+    "risk": {
+      "level": "high",
+      "why": "average() now returns wrong results for every non-empty input. It returns -0 for [] (0 / -1) and Infinity or NaN for one-element arrays."
+    },
     "findings": [
       {
         "severity": "error",
         "action": "auto-fix",
         "file": "stats.js",
         "line": 2,
-        "title": "average() divides by length - 1, which gives the wrong mean",
-        "detail": "The arithmetic mean is sum / values.length. Dividing by (values.length - 1) is Bessel's correction, which belongs in sample variance, not the mean. For example, average([2, 4]) now returns 6 instead of 3. A one-element array divides by 0 and returns Infinity, or NaN if the element is 0. The fix is to divide by values.length."
+        "title": "Off-by-one divisor in average()",
+        "detail": "Dividing by (values.length - 1) gives the wrong mean (e.g. average([2,4]) = 6 instead of 3). Dividing by length - 1 is the sample-variance correction and does not apply to a mean. Change it back to values.length."
       },
       {
         "severity": "error",
         "action": "auto-fix",
         "file": "stats.js",
         "line": 2,
-        "title": "Empty-array guard was removed",
-        "detail": "The change deleted `if (values.length === 0) return 0`. An empty array now returns 0 / -1 = -0. That's an odd value, and calling code that expects 0 may handle it wrongly. If the divisor is changed back to values.length without the guard, an empty array gives NaN instead. Put the guard back."
+        "title": "Removed empty-array guard",
+        "detail": "With the guard gone, [] returns 0 / -1 = -0. One-element arrays divide by zero and return Infinity, or NaN for [0]. Restore `if (values.length === 0) return 0`."
       }
     ]
   }

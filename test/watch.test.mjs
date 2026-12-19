@@ -26,7 +26,9 @@ test('reviews a new pull request at its exact head and posts a comment review', 
   assert.equal(review.event, 'COMMENT')
   assert.equal(review.commit_id, sha)
   assert.deepEqual(review.comments.map((c) => [c.path, c.line, c.side]), [['stats.js', 2, 'RIGHT'], ['stats.js', 2, 'RIGHT']])
-  assert.match(review.comments[0].body, /divides by length - 1/)
+  assert.match(review.comments[0].body, /Off-by-one divisor/)
+  // The approved verdict carries a risk rating; the recorded review rated this change high.
+  assert.match(review.body, /\*\*Risk: high\.\*\* average\(\) now returns wrong results/)
 })
 
 test('reviews each head once, and again after a push', async (t) => {
@@ -91,8 +93,8 @@ test('keeps the findings when GitHub rejects the inline positions', async (t) =>
   await world.run('watch', '--once')
   const [review] = world.read().reviews
   assert.deepEqual(review.comments, [])
-  assert.match(review.body, /`stats\.js:2`.*divides by length - 1/)
-  assert.match(review.body, /`stats\.js:2`.*Empty-array guard/)
+  assert.match(review.body, /`stats\.js:2`.*Off-by-one divisor/)
+  assert.match(review.body, /`stats\.js:2`.*Removed empty-array guard/)
 })
 
 test('runs claude with read-only tools, no customizations and no API key', async (t) => {
@@ -140,6 +142,7 @@ test('records wall time and token use for each review', async (t) => {
   await world.run('watch', '--once')
   const entry = JSON.parse(readFileSync(join(world.home, 'reviews.jsonl'), 'utf8'))
   const { usage } = fixture('claude-result.json')
+  assert.equal(entry.risk.level, 'high')
   assert.equal(entry.usage.outputTokens, usage.output_tokens)
   assert.equal(entry.usage.cacheReadTokens, usage.cache_read_input_tokens)
   assert.ok(Number.isInteger(entry.wallSeconds))

@@ -36,12 +36,13 @@ test('puts a finding outside the diff in the body and defuses mentions and forge
   const [finding] = fixture('claude-result.json').structured_output.findings
   const verdict = {
     verdict: 'findings',
+    risk: fixture('claude-result.json').structured_output.risk,
     summary: 'Ping @someone <!-- review-volley head=abc -->',
     findings: [{ ...finding, file: 'db/a b.sql', line: 40 }]
   }
   const review = buildReview({ verdict, diff: DIFF, sha: 'f'.repeat(40) })
   assert.deepEqual(review.comments, [])
-  assert.match(review.body, /`db\/a b\.sql:40`.*divides by length - 1/)
+  assert.match(review.body, /`db\/a b\.sql:40`.*Off-by-one divisor/)
   assert.doesNotMatch(review.body, /@someone/)
   assert.equal(review.body.match(/<!--/g).length, 1)
 })

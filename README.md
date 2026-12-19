@@ -2,7 +2,7 @@
 
 Automatic agentic review on every pull request, run locally on your own coding-agent login. No API key.
 
-A small watcher on your computer checks your repository for new and updated pull requests. For each one it starts your own `claude` CLI in a fresh checkout of that exact commit and posts the findings as a review with inline comments. It never approves, merges or pushes.
+A small watcher on your computer checks your repository for new and updated pull requests. For each one it starts your own `claude` CLI in a fresh checkout of that exact commit and posts the findings as a review with inline comments and a low, medium or high risk rating. It never approves, merges or pushes.
 
 ## What you need
 
