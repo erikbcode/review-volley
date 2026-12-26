@@ -1,18 +1,14 @@
 // The gate on a real local repository, with a stand-in for claude. Intent: a pass only ever names a
-// commit that was both checked and reviewed; checks run sandboxed or not at all; it never pushes.
+// commit that was both checked and reviewed; it never pushes.
 import assert from 'node:assert/strict'
-import { execFile, execFileSync, spawnSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const cli = fileURLToPath(new URL('../cli/review-volley.mjs', import.meta.url))
-const sandboxed = process.platform === 'darwin' &&
-  spawnSync('/usr/bin/sandbox-exec', ['-p', '(version 1)(allow default)', '/usr/bin/true']).status === 0
-const needsSandbox = sandboxed ? {} : { skip: 'sandbox-exec is not available here' }
 
 const GOOD = 'export const half = (n) => n / 2\n'
 const BAD = 'export const half = (n) => n / 3\n'
@@ -112,7 +108,7 @@ function makeRepo(t, { content = BAD, linked = false } = {}) {
 const node = (code) => `'${process.execPath}' -e '${code}'`
 const hasThree = `! grep -q "/ 3" half.js`
 
-test('passes a clean branch at the commit it checked and reviewed', needsSandbox, async (t) => {
+test('passes a clean branch at the commit it checked and reviewed', async (t) => {
   const repo = makeRepo(t, { content: GOOD })
   repo.plan([reviewed()])
   const { code, result, stdout } = await repo.gate('--check', 'test -f half.js')
@@ -131,7 +127,7 @@ test('passes a clean branch at the commit it checked and reviewed', needsSandbox
   assert.match(run.prompt, /halves a number/)
 })
 
-test('fixes a finding, commits, and passes the new commit after a second review', needsSandbox, async (t) => {
+test('fixes a finding, commits, and passes the new commit after a second review', async (t) => {
   const repo = makeRepo(t, { linked: true })
   const first = repo.head()
   repo.plan([reviewed(finding()), reviewed()], [fixed()])
@@ -147,7 +143,7 @@ test('fixes a finding, commits, and passes the new commit after a second review'
   assert.match(second.files['earlier-rounds.json'], /Divides by three[\s\S]*Changed the divisor/)
 })
 
-test('returns info findings without spending a round on them', needsSandbox, async (t) => {
+test('returns info findings without spending a round on them', async (t) => {
   const repo = makeRepo(t)
   repo.plan([reviewed(finding('info', 'auto-fix'), finding('info', 'no-op'))])
   const { code, result } = await repo.gate()
@@ -157,7 +153,7 @@ test('returns info findings without spending a round on them', needsSandbox, asy
 })
 
 for (const [severity, action] of [['info', 'ask-user'], ['error', 'no-op']]) {
-  test(`stops for a person on a ${severity} finding marked ${action}`, needsSandbox, async (t) => {
+  test(`stops for a person on a ${severity} finding marked ${action}`, async (t) => {
     const repo = makeRepo(t)
     repo.plan([reviewed(finding('error'), finding(severity, action))])
     const { code, result } = await repo.gate()
@@ -168,7 +164,7 @@ for (const [severity, action] of [['info', 'ask-user'], ['error', 'no-op']]) {
   })
 }
 
-test('asks a person when the rounds run out', needsSandbox, async (t) => {
+test('asks a person when the rounds run out', async (t) => {
   const repo = makeRepo(t)
   repo.plan([reviewed(finding()), reviewed(finding())], [fixed({ 'half.js': `${BAD}// tried\n` })])
   const { code, result } = await repo.gate('--max-rounds', '2')
@@ -178,7 +174,7 @@ test('asks a person when the rounds run out', needsSandbox, async (t) => {
   assert.equal(repo.runs().length, 3, 'no fix that nothing would check')
 })
 
-test('sends a failed check to the fixer and discards what checks left behind', needsSandbox, async (t) => {
+test('sends a failed check to the fixer and discards what checks left behind', async (t) => {
   const repo = makeRepo(t)
   mkdirSync(join(repo.work, 'node_modules'))
   writeFileSync(join(repo.work, 'node_modules', 'kept'), 'installed\n')
@@ -193,7 +189,7 @@ test('sends a failed check to the fixer and discards what checks left behind', n
   assert.equal(repo.git('status', '--porcelain'), '')
 })
 
-test('does not pass a whitespace error the reviewer missed', needsSandbox, async (t) => {
+test('does not pass a whitespace error the reviewer missed', async (t) => {
   const repo = makeRepo(t, { content: `${GOOD}<<<<<<< ours\n` })
   repo.plan([reviewed()])
   const { code, result } = await repo.gate('--max-rounds', '1')
@@ -201,31 +197,18 @@ test('does not pass a whitespace error the reviewer missed', needsSandbox, async
   assert.equal(result.checks[0].ok, false)
 })
 
-test('keeps checks away from the home folder, the network, git data and your environment', needsSandbox, async (t) => {
+test('runs checks with your environment, and fails if one changes git settings', async (t) => {
   const repo = makeRepo(t, { content: GOOD })
-  const server = createServer((socket) => socket.end()).listen(0, '127.0.0.1')
-  await new Promise((resolve) => server.on('listening', resolve))
-  t.after(() => server.close())
-  const connect = `require("net").connect(${server.address().port}, "127.0.0.1").on("connect", () => process.exit(0)).on("error", () => process.exit(1))`
+  repo.env.FROM_SHELL = 'yes'
   repo.plan([reviewed()])
-  const { code, result } = await repo.gate(
-    '--max-rounds', '1',
-    '--check', `${node('process.exit(0)')} && cat half.js`,
-    '--check', `cat '${join(repo.home, 'secret')}'`,
-    '--check', node(connect),
-    '--check', 'echo x > .git/config',
-    '--check', 'echo x > .GIT/hooks/post-commit',
-    '--check', `ln '${join(repo.home, 'secret')}' stolen && cat stolen`,
-    '--check', 'echo "key=$ANTHROPIC_API_KEY$ANTHROPIC_AUTH_TOKEN$FAKE_PLAN"'
-  )
-  assert.equal(code, 2)
-  const [, ...checks] = result.checks
-  assert.deepEqual(checks.map((c) => c.ok), [true, false, false, false, false, false, true])
-  assert.doesNotMatch(JSON.stringify(result), /top-secret/)
-  assert.equal(checks[6].output, 'key=\n')
+  const passed = await repo.gate('--check', node('process.exit(process.env.FROM_SHELL === "yes" ? 0 : 1)'))
+  assert.equal(passed.code, 0, passed.stdout)
+  const tampered = await repo.gate('--check', 'git config core.fsmonitor true')
+  assert.equal(tampered.code, 1)
+  assert.match(tampered.result.summary, /git's own files/)
 })
 
-test('never runs a program a check planted in the checkout', needsSandbox, async (t) => {
+test('never runs a program a check planted in the checkout', async (t) => {
   const repo = makeRepo(t, { content: GOOD })
   const bin = join(repo.work, 'node_modules', '.bin')
   repo.env.PATH = `${bin}:${repo.env.PATH}`
@@ -237,7 +220,7 @@ test('never runs a program a check planted in the checkout', needsSandbox, async
   assert.ok(!existsSync(marker))
 })
 
-test('never passes a blocked or unusable review, or a fixer that changes nothing', needsSandbox, async (t) => {
+test('never passes a blocked or unusable review, or a fixer that changes nothing', async (t) => {
   const repo = makeRepo(t)
   const blocked = reviewed()
   blocked.output.verdict = 'blocked'
@@ -254,7 +237,7 @@ test('never passes a blocked or unusable review, or a fixer that changes nothing
   assert.match(result.question, /changed nothing/)
 })
 
-test('refuses a fix that git would not commit, or that touches git itself', needsSandbox, async (t) => {
+test('refuses a fix that git would not commit, or that touches git itself', async (t) => {
   for (const edits of [{ 'node_modules/x.js': 'x' }, { '.git/info/exclude': 'x\n' }, { 'sub/.git/config': 'x' }]) {
     const repo = makeRepo(t)
     const first = repo.head()
@@ -265,7 +248,7 @@ test('refuses a fix that git would not commit, or that touches git itself', need
   }
 })
 
-test('removes a link a check pointed out of the checkout', needsSandbox, async (t) => {
+test('removes a link a check pointed out of the checkout', async (t) => {
   const repo = makeRepo(t, { content: GOOD })
   repo.plan([reviewed()])
   const { code, stdout } = await repo.gate('--check', `mkdir node_modules; ln -s '${join(repo.home, 'secret')}' node_modules/peek`)
@@ -273,7 +256,7 @@ test('removes a link a check pointed out of the checkout', needsSandbox, async (
   assert.throws(() => lstatSync(join(repo.work, 'node_modules', 'peek')))
 })
 
-test('refuses a dirty tree, a tracked link that leads out, and a result path inside the checkout', needsSandbox, async (t) => {
+test('refuses a dirty tree, a tracked link that leads out, and a result path inside the checkout', async (t) => {
   const repo = makeRepo(t)
   writeFileSync(join(repo.work, 'untracked'), 'x')
   const dirty = await repo.gate()
@@ -291,13 +274,5 @@ test('refuses a dirty tree, a tracked link that leads out, and a result path ins
   repo.git('commit', '-qm', 'link')
   const linked = await repo.gate()
   assert.match(linked.result.summary, /lead out of the checkout/)
-  assert.equal(repo.runs().length, 0)
-})
-
-test('refuses to run checks without a sandbox', { skip: sandboxed }, async (t) => {
-  const repo = makeRepo(t)
-  const { code, result } = await repo.gate('--check', 'true')
-  assert.equal(code, 1)
-  assert.match(result.summary, /never/)
   assert.equal(repo.runs().length, 0)
 })

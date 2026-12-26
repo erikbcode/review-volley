@@ -20,11 +20,11 @@ const HELP = `review-volley: automatic review and fixes on your pull requests, o
       --once               one poll, then exit
       --interval <seconds>
   review-volley log                 past runs with wall time and token use
-  review-volley gate                check, review and fix a local branch (macOS); never pushes
+  review-volley gate                check, review and fix a local branch; never pushes
       --base <ref>         what the branch is compared with (required)
       --request-file <p>   what was asked for, in your words (required)
       --context-file <p>   background for the reviewer and fixer
-      --check <command>    a check to run in the sandbox; repeat for more
+      --check <command>    a check to run in your shell; repeat for more
       --dir <path>         the checkout (default: the current folder)
       --model <name>       model for runs
       --max-rounds <n>     rounds before it asks you (default 5)

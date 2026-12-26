@@ -71,7 +71,7 @@ The author run has no shell, so it does not run your tests before pushing. Your 
 
 ## The local gate
 
-`gate` checks a branch before it is a pull request: your checks, a fresh read-only review against what you asked for, a fresh fixer, and again, until a commit passes or a choice is yours. It needs macOS, Claude Code and Git, not GitHub. It commits fixes to the branch and never pushes.
+`gate` checks a branch before it is a pull request: your checks, a fresh read-only review against what you asked for, a fresh fixer, and again, until a commit passes or a choice is yours. It needs Claude Code and Git, not GitHub. It commits fixes to the branch and never pushes.
 
 ```sh
 node cli/review-volley.mjs gate --dir ../my-worktree --base main \
@@ -82,7 +82,7 @@ The checkout must be on a branch with nothing uncommitted, and nothing else shou
 
 Each round:
 
-1. `git diff --check` and each `--check` run in a macOS sandbox: no network, no reading your home folder, a private `HOME` and temp folder, writes only to the checkout and temp, none to git's data, and only a few environment variables. Install dependencies first. Files the checks leave are discarded; ignored files are kept. Without the sandbox, as on Linux, the gate fails.
+1. `git diff --check` and each `--check` run in your shell, with your environment, files and network. Install dependencies first. Files the checks leave are discarded; ignored files are kept.
 2. A new reviewer, with `Read`, `Grep` and `Glob` only, reviews everything from the merge base against your request.
 3. An `ask-user` finding stops the gate. So does an `error` or `warning` marked `no-op`. Other errors and warnings, and failed checks, go to a new fixer with file tools and no shell; the gate commits and starts the next round. `info` and `no-op` cost no round and are returned.
 
@@ -107,7 +107,7 @@ The `--json` file:
 
 Act on the file only when the exit code matches: a command line that does not parse exits 1 and writes nothing.
 
-A check runs code from the branch. The sandbox is a guard, not a virtual machine: a check can still read files outside your home folder and ask macOS services for things. What the checks see also includes your ignored files, such as installed dependencies, which are not part of `commit`. A branch can change what `npm test` does; the reviewer is told to stop on a weakened check, and can miss it.
+**Checks are not sandboxed.** They run code from the branch, which can do anything your account can, so only run the gate on branches you would run yourself. If git's own files in the checkout change during a check, the gate fails, but that does not undo anything else a check did. What the checks see also includes your ignored files, such as installed dependencies, which are not part of `commit`. A branch can change what `npm test` does; the reviewer is told to stop on a weakened check, and can miss it.
 
 ## Plan usage
 

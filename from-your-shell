@@ -1,0 +1,1 @@
+{"review":[{"output":{"verdict":"clear","summary":"Adds half().","risk":{"level":"low","why":"One function."},"findings":[]}}],"fix":[]}
