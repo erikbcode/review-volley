@@ -69,6 +69,46 @@ Every reply says an AI agent wrote it, because it appears under your GitHub acco
 
 The author run has no shell, so it does not run your tests before pushing. Your CI and the next review check the commit. It cannot delete or rename files.
 
+## The local gate
+
+`gate` checks a branch before it is a pull request: your checks, a fresh read-only review against what you asked for, a fresh fixer, and again, until a commit passes or a choice is yours. It needs macOS, Claude Code and Git, not GitHub. It commits fixes to the branch and never pushes.
+
+```sh
+node cli/review-volley.mjs gate --dir ../my-worktree --base main \
+  --request-file request.txt --check "npm test" --json result.json
+```
+
+The checkout must be on a branch with nothing uncommitted, and nothing else should write in it while the gate runs. Keep the request file and `--json` outside it (the request file may also be an ignored file). `--context-file`, `--model` and `--max-rounds` (default 5) are optional. The gate takes no part in the watcher's hourly limit.
+
+Each round:
+
+1. `git diff --check` and each `--check` run in a macOS sandbox: no network, no reading your home folder, a private `HOME` and temp folder, writes only to the checkout and temp, none to git's data, and only a few environment variables. Install dependencies first. Files the checks leave are discarded; ignored files are kept. Without the sandbox, as on Linux, the gate fails.
+2. A new reviewer, with `Read`, `Grep` and `Glob` only, reviews everything from the merge base against your request.
+3. An `ask-user` finding stops the gate. So does an `error` or `warning` marked `no-op`. Other errors and warnings, and failed checks, go to a new fixer with file tools and no shell; the gate commits and starts the next round. `info` and `no-op` cost no round and are returned.
+
+| Exit code | `status` | Meaning |
+| --- | --- | --- |
+| 0 | `passed` | `commit` passed its checks and was reviewed with nothing left to fix |
+| 2 | `needs-decision` | Read `question`: a choice is yours, the fixer changed nothing, or the rounds ran out |
+| 1 | `failed` | The gate could not do its job; `summary` says why |
+
+The `--json` file:
+
+| Field | Value |
+| --- | --- |
+| `status`, `summary` | As above, and a few plain sentences |
+| `commit` | The last commit that was both checked and reviewed, or `null`. Only a `passed` status makes it a pass |
+| `head` | The branch tip. It is ahead of `commit` when a run failed after a fix |
+| `base`, `mergeBase`, `branch`, `rounds` | The commit `--base` named, where the review started, the branch, rounds started |
+| `findings` | The last review's, and earlier `info` and `no-op` ones: `id`, `round`, `severity`, `action`, `file`, `line`, `title`, `detail` |
+| `risk` | The reviewer's `level` and `why`, or `null` |
+| `checks` | The last round's: `command`, `ok`, `output` (its end) |
+| `question` | For `needs-decision`, otherwise `null` |
+
+Act on the file only when the exit code matches: a command line that does not parse exits 1 and writes nothing.
+
+A check runs code from the branch. The sandbox is a guard, not a virtual machine: a check can still read files outside your home folder and ask macOS services for things. What the checks see also includes your ignored files, such as installed dependencies, which are not part of `commit`. A branch can change what `npm test` does; the reviewer is told to stop on a weakened check, and can miss it.
+
 ## Plan usage
 
 Each review and each author run is a headless `claude -p` run that counts toward your Claude plan, like your own sessions. Larger diffs and repositories use more.
@@ -95,7 +135,7 @@ No review is proof that a change is safe. A pull request can still try to talk t
 
 A failed run (network, plan limit) is retried after 5 minutes, 30 minutes and 2 hours, then skipped until the pull request gets a new commit (or, for an author run, a new comment).
 
-Settings and history live in `~/.local/state/review-volley` (or `REVIEW_VOLLEY_HOME`). Delete that folder to start over.
+Settings and history of the watcher live in `~/.local/state/review-volley` (or `REVIEW_VOLLEY_HOME`). Delete that folder to start over.
 
 ## Skills
 
