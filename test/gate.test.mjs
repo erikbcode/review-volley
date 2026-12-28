@@ -143,6 +143,23 @@ test('fixes a finding, commits, and passes the new commit after a second review'
   assert.match(second.files['earlier-rounds.json'], /Divides by three[\s\S]*Changed the divisor/)
 })
 
+const rules = ['testing', 'security', 'privacy'].map((name) => readFileSync(new URL(`../skills/review-pr/${name}.md`, import.meta.url), 'utf8'))
+const fixing = readFileSync(new URL('../skills/address-review/fixing.md', import.meta.url), 'utf8')
+const system = (run) => run.args[run.args.indexOf('--append-system-prompt') + 1]
+
+test('gives the reviewer and the fixer the rules, which neither can read for itself', async (t) => {
+  const repo = makeRepo(t)
+  repo.plan([reviewed(finding()), reviewed()], [fixed()])
+  const { code, stdout } = await repo.gate()
+  assert.equal(code, 0, stdout)
+  const [reviewer, fixer] = repo.runs()
+  for (const text of rules) {
+    assert.ok(system(reviewer).includes(text), text)
+    assert.ok(system(fixer).includes(text), text)
+  }
+  assert.ok(system(fixer).includes(fixing))
+})
+
 test('returns info findings without spending a round on them', async (t) => {
   const repo = makeRepo(t)
   repo.plan([reviewed(finding('info', 'auto-fix'), finding('info', 'no-op'))])

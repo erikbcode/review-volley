@@ -43,8 +43,10 @@ test('the manifest names what it ships, at the kit version', () => {
   assert.equal(manifest.version, JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')).version)
   for (const file of [manifest.firstmate, ...manifest.crew.map((section) => section.file)])
     assert.ok(existsSync(join(installed, file)), file)
-  for (const skill of ['review-pr', 'investigate-impact', 'address-review'])
-    assert.equal(read(`${manifest.skills}/${skill}/SKILL.md`), readFileSync(join(source, 'skills', skill, 'SKILL.md'), 'utf8'))
+  const shipped = ['review-pr/SKILL.md', 'review-pr/testing.md', 'review-pr/security.md', 'review-pr/privacy.md',
+    'investigate-impact/SKILL.md', 'address-review/SKILL.md', 'address-review/fixing.md']
+  for (const file of shipped)
+    assert.equal(read(`${manifest.skills}/${file}`), readFileSync(join(source, 'skills', file), 'utf8'))
 })
 
 test('building again without a change adds no commit, and a change adds one on top', () => {
