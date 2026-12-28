@@ -111,6 +111,10 @@ test('runs claude with read-only tools, no customizations and no API key', async
     assert.ok(run.args.includes(flag), flag)
   }
   assert.ok(!run.args.includes('--allowedTools'), 'an allow rule would widen where the tools reach')
+  for (const name of ['testing', 'security', 'privacy']) {
+    const rules = readFileSync(new URL(`../skills/review-pr/${name}.md`, import.meta.url), 'utf8')
+    assert.ok(after('--append-system-prompt').includes(rules), name)
+  }
   assert.equal(run.apiKey, null)
   assert.deepEqual(run.link, { isLink: false })
 })

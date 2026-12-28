@@ -6,6 +6,8 @@ The skills in `skills/` and the Infinitary runbook in `infinitary/` are written 
 - [Infinitary](https://github.com/infinitary-labs/infinitary-apps), review rules and pull request comments runbook. MIT License, Copyright (c) 2026 Infinitary Labs, Inc.
 - [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official), the `code-review` plugin. Apache License 2.0, by Anthropic. No text is copied verbatim; the approach of validating each finding and excluding nitpicks and pre-existing issues is adapted, with changes.
 
+- Google's [code review guide](https://google.github.io/eng-practices/review/reviewer/) and the OWASP [Secure Code Review Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Code_Review_Cheat_Sheet.html) informed what `review-pr` asks a reviewer to check. No text is copied.
+
 ## MIT License (for the MIT sources above)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
