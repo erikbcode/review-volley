@@ -141,9 +141,11 @@ Settings and history of the watcher live in `~/.local/state/review-volley` (or `
 
 The method is three [Agent Skills](https://agentskills.io), usable on their own:
 
-- `review-pr`: review a change against its intent and return a typed verdict.
+- `review-pr`: review a change against its intent and return a typed verdict. It holds what a finding is, how severity and action are decided, and the rules for tests, security and privacy.
 - `investigate-impact`: trace what a change can break.
 - `address-review`: answer the review on your own pull request.
+
+The rules are plain files, for an agent that builds as well as one that reviews: `skills/review-pr/testing.md`, `security.md` and `privacy.md`. What fixing a finding takes is in `skills/address-review/fixing.md`. A program that installs the package can read them there.
 
 In Claude Code, install them as a plugin:
 
