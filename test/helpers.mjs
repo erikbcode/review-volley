@@ -210,9 +210,9 @@ export function makeWorld(t) {
     plan: (next) => writeFileSync(author, JSON.stringify({ edits: {}, reply: '', ...next })),
     remote: (...args) => execFileSync('git', ['-C', remote, ...args], { env: gitEnv }).toString().trim(),
     // Someone says something on a pull request's conversation.
-    say(login, body, number = 7) {
+    say(login, body, number = 7, at = new Date().toISOString()) {
       edit((world) => world.comments.push({
-        ...fixture('comment.json'), number, id: world.nextId++, user: { login, type: 'User' }, body, created_at: new Date().toISOString()
+        ...fixture('comment.json'), number, id: world.nextId++, user: { login, type: 'User' }, body, created_at: at
       }))
     },
     // Opens a pull request carrying the planted defect.
