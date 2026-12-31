@@ -65,7 +65,7 @@ function makeRepo(t, { content = BAD, linked = false } = {}) {
   writeFileSync(join(bin, 'claude'), CLAUDE)
   chmodSync(join(bin, 'claude'), 0o755)
   const env = {
-    ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}`, FAKE_PLAN: join(root, 'plan.json'), FAKE_LOG: join(root, 'log.jsonl'),
+    ...process.env, HOME: home, REVIEW_VOLLEY_HOME: join(root, 'state'), PATH: `${bin}:${process.env.PATH}`, FAKE_PLAN: join(root, 'plan.json'), FAKE_LOG: join(root, 'log.jsonl'),
     GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null',
     GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com',
     GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com',
@@ -212,6 +212,18 @@ test('does not pass a whitespace error the reviewer missed', async (t) => {
   const { code, result } = await repo.gate('--max-rounds', '1')
   assert.equal(code, 2)
   assert.equal(result.checks[0].ok, false)
+})
+
+test('names the file holding a failed check\'s whole output', async (t) => {
+  const repo = makeRepo(t, { content: GOOD })
+  repo.plan([reviewed()])
+  const noisy = node('console.log("first-failure"); console.log("x".repeat(9000)); process.exitCode = 1')
+  const { result, stdout } = await repo.gate('--max-rounds', '1', '--check', noisy)
+  const { output, outputFile } = result.checks[1]
+  assert.doesNotMatch(output, /first-failure/)
+  assert.ok(outputFile.startsWith(join(repo.root, 'state')), outputFile)
+  assert.match(readFileSync(outputFile, 'utf8'), /^first-failure\n/)
+  assert.ok(stdout.includes(`full output: ${outputFile}`), stdout)
 })
 
 test('runs checks with your environment, and fails if one changes git settings', async (t) => {
