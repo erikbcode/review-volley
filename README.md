@@ -102,8 +102,10 @@ The `--json` file:
 | `base`, `mergeBase`, `branch`, `rounds` | The commit `--base` named, where the review started, the branch, rounds started |
 | `findings` | The last review's, and earlier `info` and `no-op` ones: `id`, `round`, `severity`, `action`, `file`, `line`, `title`, `detail` |
 | `risk` | The reviewer's `level` and `why`, or `null` |
-| `checks` | The last round's: `command`, `ok`, `output` (its end) |
+| `checks` | The last round's: `command`, `ok`, `output` (its end) and, for a failed check, `outputFile` (all of it) |
 | `question` | For `needs-decision`, otherwise `null` |
+
+The file named by `outputFile` is in `check-output` under `~/.local/state/review-volley` (or under `$XDG_STATE_HOME/review-volley`, or in `$REVIEW_VOLLEY_HOME`), and only you can read it. It holds whatever the check printed, secrets included. The newest 20 are kept, across all runs; a failed check removes older ones, and you can delete any of them yourself. At most the first 50 MB of a check are saved. A passing check leaves no file. If the file cannot be saved, `outputFile` is absent and `output` ends with the reason.
 
 Act on the file only when the exit code matches: a command line that does not parse exits 1 and writes nothing.
 
